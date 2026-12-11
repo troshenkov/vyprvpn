@@ -180,4 +180,8 @@ shellcheck -x vyprvpn.sh tests/test.sh
 tests/test.sh
 ```
 
-`tests/test.sh` sources the script and tests the parts that need no root, network or account: server list parsing and matching, uplink parsing, endpoint parsing, firewall rule generation. Both run in GitHub Actions on every push. Anything that touches the firewall or the tunnel is tested by hand with `killtest`.
+`tests/test.sh` sources the script and tests the parts that need no root, network or account: server list parsing and matching, uplink parsing, endpoint parsing, firewall rule generation.
+
+GitHub Actions runs shellcheck once and the tests on seven images on every push and pull request: RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. That covers each distribution's bash, awk (GNU awk and mawk), sed and grep. It does not apply firewall rules or connect: anything that touches the firewall or the tunnel is tested by hand with `killtest`.
+
+More in [CONTRIBUTING.md](../CONTRIBUTING.md).

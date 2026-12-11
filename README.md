@@ -7,24 +7,39 @@
 [![Debian and Ubuntu](https://img.shields.io/badge/Debian%20%7C%20Ubuntu-unit--tested%20in%20CI%2C%20needs%20firewalld-blue?logo=ubuntu&logoColor=white)](docs/INSTALL.md)
 [![client](https://img.shields.io/badge/vyprvpn--wireguard--go-0.2.2-informational)](docs/SERVICE.md)
 [![servers](https://img.shields.io/badge/servers-73%20zones-success)](docs/SERVERS.md)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A bash wrapper around VyprVPN's official Linux client (`vyprvpn-wireguard-go`) for RHEL, Rocky, Alma 9 and Fedora. The client connects; this script closes the leaks it leaves open:
+A bash wrapper around VyprVPN's official Linux client (`vyprvpn-wireguard-go`). The client connects; this script closes the leaks it leaves open:
 
-- **IPv6 kill switch.** The tunnel is IPv4-only, so without it IPv6 traffic goes around the VPN. Permanent, survives reboots.
-- **IPv4 kill switch** while connected. If the tunnel drops, nothing goes out directly.
-- **DNS leak fix.** Lookups go through the tunnel, and DNS to the router is blocked while connected.
-- **The route to whatever router you're on**, so it works at home, at work and on a hotspot without editing files.
-- **Leak checks**, and a test that drops the tunnel on purpose.
+| Without the script | With it |
+|---|---|
+| The tunnel is IPv4-only, so IPv6 traffic goes around the VPN with your real address | **IPv6 kill switch**: all IPv6 out of the physical network cards is blocked, permanently, across reboots |
+| If the tunnel drops, traffic silently continues over your normal connection | **IPv4 kill switch** while connected: nothing leaves except to the VPN server and your LAN |
+| DNS lookups keep going to your router, and from there to your ISP | **DNS through the tunnel**, and DNS to the router blocked while connected |
+| The router's address is typed into a config file, so it breaks on another network | **Rewritten on every connect** for the network you're on |
+| No way to tell whether anything leaks | **`check`** tests IPv4, IPv6, DNS and the firewall rules; **`killtest`** drops the tunnel on purpose |
+
+It also switches servers in one command, takes server names (`up germany`), and asks for your password once per run instead of three times.
+
+> **Not an official VyprVPN product.** A personal project with no warranty: read [Status](#status) before you rely on it.
 
 ## Quick start
 
+You need a VyprVPN account and the client binary from [VyprVPN's setup page](https://support.vyprvpn.com/hc/en-us/articles/43750934530317) (links at the bottom of that page).
+
 ```
-ln -s "$PWD/vyprvpn.sh" ~/bin/vyprvpn.sh
-vyprvpn.sh install ~/Downloads/vyprvpn-wireguard-go-x86_64    # client from VyprVPN's site
+git clone https://github.com/troshenkov/vyprvpn.git
+cd vyprvpn
+mkdir -p ~/bin && ln -s "$PWD/vyprvpn.sh" ~/bin/vyprvpn.sh
+
+vyprvpn.sh install ~/Downloads/vyprvpn-wireguard-go-x86_64
 vyprvpn.sh up              # connect (default: ca1, Canada)
 vyprvpn.sh check           # leak test
+vyprvpn.sh killtest        # once per machine: proves the kill switch, cuts the Internet for a few seconds
 vyprvpn.sh down
 ```
+
+Details: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Commands
 
@@ -40,7 +55,30 @@ vyprvpn.sh down
 | `killtest` | drop the tunnel on purpose and prove nothing leaks |
 | `version`, `help` | versions; the built-in manual |
 
-Settings (environment): `VPN_SERVER`, `WAN_IFACES`, `VPN_DNS`, `ALLOW_LAN_DNS`.
+Settings are environment variables: `VPN_SERVER`, `WAN_IFACES`, `VPN_DNS`, `ALLOW_LAN_DNS`. See [docs/SCRIPT.md](docs/SCRIPT.md#settings).
+
+## Requirements
+
+- Linux with **firewalld** (running) and **NetworkManager**. Both kill switches are firewalld rules and the DNS fix uses `nmcli`.
+- `wireguard-tools`, `curl`, `file`, `flock`, `sudo`, bash 4.4 or newer.
+- A VyprVPN account and VyprVPN's client, v0.2.2.
+
+RHEL, Rocky and Alma 9 and Fedora have all of this by default. Debian and Ubuntu need firewalld installed in place of `ufw`; see [docs/INSTALL.md](docs/INSTALL.md#debian-and-ubuntu).
+
+## Status
+
+Version 1.1.0. What has and hasn't been tested:
+
+| | |
+|---|---|
+| Real use | one machine, Rocky Linux 9: `up`, `down`, `check`, `status`, `list`, the IPv6 kill switch across a reboot, the DNS fix |
+| CI | shellcheck, and 28 unit checks of parsing and firewall rule generation on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. CI applies no firewall rules and makes no connection |
+| **Not yet verified** | the IPv4 kill switch against a real tunnel drop (`killtest`), and the 1.1.0 changes to the rule order, the DNS block and server switching |
+| Never run | on Debian or Ubuntu, or on arm64 |
+
+So: run `vyprvpn.sh killtest` on your machine before you trust the IPv4 kill switch, and please report the result.
+
+Known limits, in short: the IPv4 kill switch is off for a few seconds while connecting; Docker containers aren't covered; the LAN stays reachable; no auto-reconnect. Full list: [docs/SCRIPT.md](docs/SCRIPT.md#limits).
 
 ## Documentation
 
@@ -51,9 +89,13 @@ Settings (environment): `VPN_SERVER`, `WAN_IFACES`, `VPN_DNS`, `ALLOW_LAN_DNS`.
 | [docs/SERVICE.md](docs/SERVICE.md) | the VyprVPN service and its client: commands, `config.yaml`, what it doesn't do |
 | [docs/SERVERS.md](docs/SERVERS.md) | all 73 server zones: ID, country, city, hostname |
 | [CHANGELOG.md](CHANGELOG.md) | what changed |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | reporting problems, tests, pull requests |
+| [SECURITY.md](SECURITY.md) | reporting a leak or other security bug |
 
 `vyprvpn.sh help` prints the short version of all of it.
 
-## Needs
+## Licence and disclaimer
 
-firewalld (running), NetworkManager, `curl`, `file`, `flock`, `sudo`, `wireguard-tools`, and a VyprVPN account. Not an official VyprVPN product.
+[MIT](LICENSE). The software is provided as is, without warranty of any kind. A VPN wrapper can fail in ways that expose your real address; verify it on your own machine with `check` and `killtest`.
+
+This project is not affiliated with, endorsed by or supported by VyprVPN. VyprVPN is a trademark of its owner. The client binary is not included or redistributed here: you download it from VyprVPN.

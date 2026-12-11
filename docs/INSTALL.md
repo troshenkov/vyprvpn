@@ -1,6 +1,6 @@
 # Install
 
-For RHEL, Rocky and Alma 9 and Fedora. Debian and Ubuntu work too if firewalld and NetworkManager are in use.
+For RHEL, Rocky and Alma 9 and Fedora. Debian and Ubuntu need two extra steps first: see [Debian and Ubuntu](#debian-and-ubuntu).
 
 ## What you need
 
@@ -17,9 +17,11 @@ For RHEL, Rocky and Alma 9 and Fedora. Debian and Ubuntu work too if firewalld a
 1. **Get the script** and put it on your PATH:
 
    ```
-   git clone git@github.com:troshenkov/vyprvpn.git ~/GitHub/vyprvpn
-   mkdir -p ~/bin && ln -s ~/GitHub/vyprvpn/vyprvpn.sh ~/bin/vyprvpn.sh
+   git clone https://github.com/troshenkov/vyprvpn.git ~/vyprvpn
+   mkdir -p ~/bin && ln -s ~/vyprvpn/vyprvpn.sh ~/bin/vyprvpn.sh
    ```
+
+   `~/bin` must be on your PATH (it is by default on RHEL and Fedora; check with `echo $PATH`). Or skip the symlink and run `~/vyprvpn/vyprvpn.sh`.
 
 2. **Download the client** from VyprVPN's [setup page](https://support.vyprvpn.com/hc/en-us/articles/43750934530317) (links at the bottom): `vyprvpn-wireguard-go-x86_64` for a PC, `-arm64` for a Raspberry Pi.
 
@@ -41,6 +43,25 @@ For RHEL, Rocky and Alma 9 and Fedora. Debian and Ubuntu work too if firewalld a
 5. **Test the kill switch once** on each machine: `vyprvpn.sh killtest`. It cuts the Internet for a few seconds. See [SCRIPT.md](SCRIPT.md#killtest).
 
 The same steps by hand are in `vyprvpn.sh help`.
+
+## Debian and Ubuntu
+
+Not run on these yet: the unit tests pass there in CI, but nobody has connected with it. If you try it, please report how it went.
+
+The script needs firewalld and NetworkManager. Ubuntu Desktop has NetworkManager but uses `ufw` as firewall; Ubuntu Server and Debian may have neither. Running `ufw` and firewalld together is not supported, so switch:
+
+```
+sudo ufw disable
+sudo apt install firewalld network-manager curl file
+sudo systemctl enable --now firewalld
+```
+
+Two things to check before going on:
+
+- **firewalld's default zone blocks incoming connections** except SSH and a few others. If the machine offers services (a web server, file sharing), open them in firewalld first, or you'll lock them out.
+- **The network must be managed by NetworkManager.** `nmcli device status` should show your network card as `connected`. If it shows `unmanaged` (common on servers set up with netplan and systemd-networkd), the DNS fix can't work: run with `VPN_DNS=""` and handle DNS yourself, or move the connection to NetworkManager.
+
+Then continue with step 3 above. `install` uses `apt-get` for `wireguard-tools`.
 
 ## Updating
 

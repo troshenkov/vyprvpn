@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+No change to the script's behaviour.
+
+- Licence (MIT), `SECURITY.md`, `CONTRIBUTING.md`.
+- README rewritten: what the script changes, requirements, an honest status section, badges.
+- `docs/INSTALL.md`: Debian and Ubuntu section, HTTPS clone address.
+- CI: the unit tests run on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04; manual trigger; `actions/checkout` v7.
+- Examples use generic addresses and interface names.
+
 ## 1.1.0 (2026-12-10)
 
 Review of 1.0.0, fixes and additions. The firewall and tunnel changes are not yet run on a real connection: see "Needs a run" at the end.

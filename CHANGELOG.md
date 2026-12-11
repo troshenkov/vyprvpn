@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-12-10)
 
-No change to the script's behaviour.
+### Fixed
+
+- **`up` on a connected tunnel killed it.** Found by the first `killtest` run. In 1.1.0, `up` while already connected re-applied the DNS settings. NetworkManager answers a DNS change by re-applying the whole connection, and that removes routes it didn't add, including the host route to the VPN server that PostUp created. The tunnel then sent its own encrypted packets into itself: nothing leaked, but nothing worked, and `killtest` stopped at step 1 with "No Internet through the tunnel". Now `up` changes DNS only when a resolver is actually outside the tunnel, and puts the route to the server back afterwards.
+- **A Wi-Fi reconnect left the tunnel dead** for the same reason (the route goes when the connection is re-activated). `up` now restores the route first, so it repairs the tunnel instead of reconnecting.
+
+### Added
+
+- `check` fails, and `status` says so, when the route to the VPN server is gone. No sudo needed.
+- Three more unit checks (31).
+
+### Also in this release (no change to behaviour)
 
 - Licence (MIT), `SECURITY.md`, `CONTRIBUTING.md`.
 - README rewritten: what the script changes, requirements, an honest status section, badges.

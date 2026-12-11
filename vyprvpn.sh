@@ -166,7 +166,7 @@
 
 set -u
 
-VERSION="1.1.0"
+VERSION="1.1.1"
 VPN="vyprvpn-wireguard-go"
 VPN_BIN="/usr/local/bin/$VPN"
 KNOWN_VERSION="0.2.2"
@@ -533,6 +533,32 @@ fix_postup_route() {
     echo "[+] PostUp route set to router $gw ($dev)."
 }
 
+# The encrypted packets must reach the VPN server through the real router,
+# not through the tunnel they belong to. PostUp adds a host route for that,
+# but NetworkManager removes routes it didn't add whenever it re-applies the
+# connection: on our own DNS change ("nmcli device modify") and on a Wi-Fi
+# reconnect. Without the route the tunnel swallows its own packets: no leak,
+# but no Internet either.
+endpoint_route_ok() {
+    local ep ip
+    ep=$(vpn_endpoint) || return 0
+    read -r ip _ <<<"$ep"
+    [[ "$(ip route get "$ip" 2>/dev/null | head -1)" != *"dev $TUN_IFACE"* ]]
+}
+
+# Put that route back if it is gone. Needs the open sudo session.
+ensure_endpoint_route() {
+    endpoint_route_ok && return 0
+    local ep ip gw dev
+    ep=$(vpn_endpoint) || return 0
+    read -r ip _ <<<"$ep"
+    gw=$(default_gw); dev=$(default_dev)
+    [[ -n "$gw" && -n "$dev" ]] || { warn "No default route; can't restore the route to the VPN server."; return 1; }
+    echo "[+] Restoring the route to the VPN server ($ip via $gw, $dev)."
+    sudo -n ip route replace "$ip/32" via "$gw" dev "$dev" ||
+        { warn "Could not restore the route to the VPN server."; return 1; }
+}
+
 # -------------------------------------------------------- DNS leak fix ---
 # The client runs with ignoredns: true (wg-quick's DNS= needs a resolver
 # setup this box doesn't have). Left alone, DNS goes to the LAN router and
@@ -626,13 +652,25 @@ cmd_up() {
     # Leak protection goes on *before* the tunnel.
     protect_ipv6
 
+    # A tunnel that lost its route to the server (Wi-Fi reconnect) looks
+    # dead; put the route back before asking whether we are connected.
+    if tunnel_up; then ensure_endpoint_route; fi
+
     if vpn_connected; then
         current=$(connected_server)
         server="$current"
         if [[ -n "$want" ]]; then server=$(pick_server "$want") || exit 1; fi
         if [[ "$server" == "$current" || -z "$current" ]]; then
             echo "[=] VPN already connected${current:+ to $current}."
-            dns_set      # NetworkManager may have put the router's DNS back
+            # NetworkManager may have put the router's DNS back. Changing DNS
+            # makes it re-apply the connection, which drops the route to the
+            # VPN server: only touch DNS when needed, then restore the route.
+            if show_dns >/dev/null; then
+                echo "[=] DNS already goes through the tunnel."
+            else
+                dns_set
+            fi
+            ensure_endpoint_route
             ks4_on
         else
             echo "[-] Switching $current -> $server: disconnecting..."
@@ -720,6 +758,9 @@ cmd_status() {
     echo
     echo "--- IPv4 route ---"
     ip route get 1.1.1.1
+    if tunnel_up && ! endpoint_route_ok; then
+        echo "The route to the VPN server is gone (the tunnel can't reach it). Run '$0 up'."
+    fi
     echo
     echo "--- IPv6 route ---"
     ip -6 route get 2606:4700:4700::1111 2>&1 || true
@@ -764,6 +805,9 @@ cmd_check() {
     ip route get 1.1.1.1
     if ! ip route get 1.1.1.1 | grep -q "dev $TUN_IFACE"; then
         echo "FAIL: IPv4 does not go through $TUN_IFACE."; rc=1
+    fi
+    if tunnel_up && ! endpoint_route_ok; then
+        echo "FAIL: the route to the VPN server is gone (the tunnel can't reach it). Run '$0 up'."; rc=1
     fi
 
     echo

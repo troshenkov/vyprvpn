@@ -1,7 +1,7 @@
 # vyprvpn.sh
 
 [![ci](https://github.com/troshenkov/vyprvpn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/troshenkov/vyprvpn/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-1.1.0-blue)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.1.1-blue)](CHANGELOG.md)
 [![bash](https://img.shields.io/badge/bash-4.4%2B-4EAA25?logo=gnubash&logoColor=white)](vyprvpn.sh)
 [![RHEL family](https://img.shields.io/badge/RHEL%20%7C%20Rocky%20%7C%20Alma%209%20%7C%20Fedora-supported-2ea44f?logo=redhat&logoColor=white)](docs/INSTALL.md)
 [![Debian and Ubuntu](https://img.shields.io/badge/Debian%20%7C%20Ubuntu-unit--tested%20in%20CI%2C%20needs%20firewalld-blue?logo=ubuntu&logoColor=white)](docs/INSTALL.md)
@@ -67,13 +67,13 @@ RHEL, Rocky and Alma 9 and Fedora have all of this by default. Debian and Ubuntu
 
 ## Status
 
-Version 1.1.0. What has and hasn't been tested:
+Version 1.1.1. What has and hasn't been tested:
 
 | | |
 |---|---|
 | Real use | one machine, Rocky Linux 9: `up`, `down`, `check`, `status`, `list`, the IPv6 kill switch across a reboot, the DNS fix |
-| CI | shellcheck, and 28 unit checks of parsing and firewall rule generation on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. CI applies no firewall rules and makes no connection |
-| **Not yet verified** | the IPv4 kill switch against a real tunnel drop (`killtest`), and the 1.1.0 changes to the rule order, the DNS block and server switching |
+| CI | shellcheck, and 31 unit checks of parsing and firewall rule generation on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. CI applies no firewall rules and makes no connection |
+| **Not yet verified** | the IPv4 kill switch against a real tunnel drop, and the 1.1.x changes to the rule order, the DNS block and server switching. The first `killtest` run found a bug in 1.1.0 before it reached the drop (fixed in 1.1.1, see the [changelog](CHANGELOG.md)); the test has not passed yet |
 | Never run | on Debian or Ubuntu, or on arm64 |
 
 So: run `vyprvpn.sh killtest` on your machine before you trust the IPv4 kill switch, and please report the result.

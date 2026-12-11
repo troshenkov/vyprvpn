@@ -60,6 +60,19 @@ ok "endpoint" "$(vpn_endpoint)" "192.0.2.20 51820"
 : >"$WG_CONF"
 vpn_endpoint >/dev/null; ok "endpoint: missing -> 1" "$?" "1"
 
+# --- route to the VPN server ----------------------------------------------
+printf '[Peer]\nEndpoint = 192.0.2.20:51820\n' >"$WG_CONF"
+TUN_IFACE=wg0
+# shellcheck disable=SC2032  # only called directly, never through sudo
+ip() { echo "$FAKE_ROUTE"; }   # stands in for "ip route get"
+FAKE_ROUTE='192.0.2.20 via 192.168.1.1 dev wlan0 src 192.168.1.10 uid 1000'
+endpoint_route_ok; ok "endpoint route: through the router -> ok" "$?" "0"
+FAKE_ROUTE='192.0.2.20 dev wg0 src 10.4.4.13 uid 1000'
+endpoint_route_ok; ok "endpoint route: into the tunnel -> broken" "$?" "1"
+unset -f ip
+: >"$WG_CONF"
+endpoint_route_ok; ok "endpoint route: no endpoint -> nothing to check" "$?" "0"
+
 # --- IPv4 kill switch rules -----------------------------------------------
 VPN_DNS="1.1.1.1 9.9.9.9"; unset ALLOW_LAN_DNS
 R=$(ks4_rules eth0 192.0.2.20 51820)

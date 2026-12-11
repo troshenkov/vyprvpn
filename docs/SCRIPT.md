@@ -1,6 +1,6 @@
 # `vyprvpn.sh` reference
 
-Version 1.1.0. What each command does, how the protections work, what they don't cover, and what to do when something goes wrong. The service and the client underneath are in [SERVICE.md](SERVICE.md); setup is in [INSTALL.md](INSTALL.md).
+Version 1.1.1. What each command does, how the protections work, what they don't cover, and what to do when something goes wrong. The service and the client underneath are in [SERVICE.md](SERVICE.md); setup is in [INSTALL.md](INSTALL.md).
 
 ## What it adds to the client
 
@@ -40,7 +40,7 @@ What happens, in order:
 2. IPv6 kill switch on (already on after the first time).
 3. Looks at the current state:
    - **Not connected:** lifts an old IPv4 kill switch, clears a stale session, checks the server name against VyprVPN's list, rewrites the PostUp route for the current router, sets DNS, connects, turns the IPv4 kill switch on.
-   - **Connected to the server you asked for** (or you gave none): leaves the tunnel alone and re-applies DNS and the IPv4 kill switch. This is the repair command after a Wi-Fi reconnect or a new NIC.
+   - **Connected to the server you asked for** (or you gave none): leaves the tunnel alone, restores the route to the VPN server if it is gone, fixes DNS if a resolver is outside the tunnel, and re-applies the IPv4 kill switch. This is the repair command after a Wi-Fi reconnect or a new NIC.
    - **Connected to another server:** disconnects, then connects to the new one.
 4. Prints status, route, public IP, IPv6 test and DNS.
 
@@ -139,6 +139,12 @@ The client is set to `ignoredns: true`, so by itself it changes nothing and look
 
 NetworkManager puts the router back as resolver whenever the connection is re-activated (Wi-Fi reconnect, cable re-plugged). Priority 1 above exists for that moment: lookups fail instead of leaking. `check` shows it as DNS outside the tunnel; `up` repairs it.
 
+### The route to the VPN server
+
+The tunnel's own encrypted packets have to leave through the real router. PostUp adds a host route for the server's address to make that happen. NetworkManager removes routes it didn't add whenever it re-applies a connection, and it does that on a Wi-Fi reconnect and also in answer to the script's own DNS change. Without the route the tunnel sends its packets into itself: nothing leaks, but nothing works either.
+
+So the DNS change is made before connecting, when there is no such route yet. On a tunnel that is already up, `up` touches DNS only if it has to and then puts the route back. `check` and `status` report a missing route.
+
 ### One password per run
 
 firewalld is guarded by polkit, which remembers a password separately from sudo, and the client calls `sudo wg-quick` on its own. Left alone that's three prompts per connect. The script runs `sudo -v` once and sends its firewalld calls through `sudo`, so everything rides on one sudo session.
@@ -159,6 +165,7 @@ firewalld is guarded by polkit, which remembers a password separately from sudo,
 | Symptom | Cause | Do |
 |---|---|---|
 | No Internet at all, `wg0` gone | the tunnel dropped and the IPv4 kill switch is holding | `vyprvpn.sh up` to reconnect, or `down` for the normal connection |
+| Tunnel is up but nothing loads; `check` says the route to the VPN server is gone | NetworkManager re-applied the connection (Wi-Fi reconnect) and dropped the route | `vyprvpn.sh up` |
 | Names don't resolve, but `ping 1.1.1.1` works | NetworkManager put the router's DNS back and the DNS block is holding | `vyprvpn.sh up` |
 | `check` says DNS is reached outside `wg0` | same, or `/etc/resolv.conf` points at a local resolver | `vyprvpn.sh up`; see Limits |
 | `no server 'nl1'` | the Netherlands is `eu1` | `vyprvpn.sh list nether` |

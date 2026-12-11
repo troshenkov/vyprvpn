@@ -74,7 +74,8 @@ Version 1.1.1. What has and hasn't been tested:
 | Real use | one machine, Rocky Linux 9: `up`, `down`, `check`, `status`, `list`, the IPv6 kill switch across a reboot, the DNS fix |
 | Kill switch test | `killtest` passed on that machine with 1.1.1 (2026-12-10): with the tunnel dropped, requests by address and by name were both blocked; `down` brought the normal connection back; `up` reconnected |
 | CI | shellcheck, and 31 unit checks of parsing and firewall rule generation on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. CI applies no firewall rules and makes no connection |
-| **Not yet verified** | switching servers with `up <other>`; repairing a tunnel after a Wi-Fi reconnect; restoring the route to the server after a DNS change on a live tunnel |
+| Also run there | switching servers with `up de1` from `ca1`; `up` after a Wi-Fi reconnect (it reconnected; the in-place repair was added afterwards) |
+| **Not yet verified** | the in-place repair after a Wi-Fi reconnect (route and resolver restored without reconnecting) |
 | Never run | on Debian or Ubuntu, or on arm64 |
 
 One machine is not proof for yours: run `vyprvpn.sh killtest` before you trust the IPv4 kill switch, and please report the result.

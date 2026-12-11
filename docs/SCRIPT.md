@@ -143,7 +143,7 @@ NetworkManager puts the router back as resolver whenever the connection is re-ac
 
 The tunnel's own encrypted packets have to leave through the real router. PostUp adds a host route for the server's address to make that happen. NetworkManager removes routes it didn't add whenever it re-applies a connection, and it does that on a Wi-Fi reconnect and also in answer to the script's own DNS change. Without the route the tunnel sends its packets into itself: nothing leaks, but nothing works either.
 
-So the DNS change is made before connecting, when there is no such route yet. On a tunnel that is already up, `up` touches DNS only if it has to and then puts the route back. `check` and `status` report a missing route.
+So the DNS change is made before connecting, when there is no such route yet. On a tunnel that is already up, `up` first puts the route back, changes DNS only if a resolver is outside the tunnel, and then puts the route back again. It does this before asking the client for the connection state, because the client needs working DNS to reach VyprVPN. `check` and `status` report a missing route.
 
 ### One password per run
 

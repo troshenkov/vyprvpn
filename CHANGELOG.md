@@ -5,7 +5,7 @@
 ### Fixed
 
 - **`up` on a connected tunnel killed it.** Found by the first `killtest` run. In 1.1.0, `up` while already connected re-applied the DNS settings. NetworkManager answers a DNS change by re-applying the whole connection, and that removes routes it didn't add, including the host route to the VPN server that PostUp created. The tunnel then sent its own encrypted packets into itself: nothing leaked, but nothing worked, and `killtest` stopped at step 1 with "No Internet through the tunnel". Now `up` changes DNS only when a resolver is actually outside the tunnel, and puts the route to the server back afterwards.
-- **A Wi-Fi reconnect left the tunnel dead** for the same reason (the route goes when the connection is re-activated). `up` now restores the route first, so it repairs the tunnel instead of reconnecting.
+- **A Wi-Fi reconnect left the tunnel dead** for the same reason (the route goes when the connection is re-activated), and the router came back as resolver, which the kill switch blocks. `up` now restores the route and the resolver before it asks the client whether it is connected, so it repairs the tunnel with the kill switch on instead of reconnecting with it lifted.
 
 ### Added
 
@@ -14,7 +14,7 @@
 
 ### Tested
 
-`killtest` passed with this version on Rocky Linux 9: the kill switch held with the tunnel dropped (blocked by address and by name), `down` restored the normal connection, `up` reconnected, and `check` with the firewall rules read passed. That run also exercised the new rule order, the DNS block and `ip route replace` from 1.1.0. Still not run: server switching, and the route repair after a DNS change or a Wi-Fi reconnect.
+`killtest` passed with this version on Rocky Linux 9: the kill switch held with the tunnel dropped (blocked by address and by name), `down` restored the normal connection, `up` reconnected, and `check` with the firewall rules read passed. That run also exercised the new rule order, the DNS block and `ip route replace` from 1.1.0. Server switching (`up de1` from `ca1`) worked on the same machine afterwards, and so did `up` after a Wi-Fi reconnect, though by a full reconnect: the in-place repair described above was added after that run and has not run yet.
 
 ### Also in this release (no change to behaviour)
 

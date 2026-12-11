@@ -653,9 +653,19 @@ cmd_up() {
     # Leak protection goes on *before* the tunnel.
     protect_ipv6
 
-    # A tunnel that lost its route to the server (Wi-Fi reconnect) looks
-    # dead; put the route back before asking whether we are connected.
-    if tunnel_up; then ensure_endpoint_route; fi
+    # After a Wi-Fi reconnect a tunnel looks dead although it only lost two
+    # things NetworkManager reset: the route to the server and the resolver
+    # (the router's is back, and the kill switch blocks DNS to it). Repair
+    # both before asking the client, which needs DNS to reach VyprVPN.
+    # Changing DNS makes NetworkManager re-apply the connection, which
+    # drops the route again: so DNS only when needed, and the route last.
+    if tunnel_up; then
+        ensure_endpoint_route
+        if ! show_dns >/dev/null; then
+            dns_set
+            ensure_endpoint_route
+        fi
+    fi
 
     if vpn_connected; then
         current=$(connected_server)
@@ -663,15 +673,6 @@ cmd_up() {
         if [[ -n "$want" ]]; then server=$(pick_server "$want") || exit 1; fi
         if [[ "$server" == "$current" || -z "$current" ]]; then
             echo "[=] VPN already connected${current:+ to $current}."
-            # NetworkManager may have put the router's DNS back. Changing DNS
-            # makes it re-apply the connection, which drops the route to the
-            # VPN server: only touch DNS when needed, then restore the route.
-            if show_dns >/dev/null; then
-                echo "[=] DNS already goes through the tunnel."
-            else
-                dns_set
-            fi
-            ensure_endpoint_route
             ks4_on
         else
             echo "[-] Switching $current -> $server: disconnecting..."

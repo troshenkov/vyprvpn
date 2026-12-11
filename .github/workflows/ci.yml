@@ -34,7 +34,7 @@ jobs:
       - name: tools
         run: |
           if command -v dnf >/dev/null; then
-            dnf install -y --setopt=install_weak_deps=False bash gawk sed grep coreutils util-linux tar gzip
+            dnf install -y --setopt=install_weak_deps=False gawk util-linux tar gzip
           else
             apt-get update
             apt-get install -y --no-install-recommends bash mawk sed grep coreutils util-linux tar gzip ca-certificates

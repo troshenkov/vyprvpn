@@ -2,14 +2,55 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
         run: shellcheck -x vyprvpn.sh tests/test.sh
-      - name: tests
-        run: tests/test.sh
+
+  # The unit tests on each distribution's own bash, awk, sed and grep.
+  # They cover parsing and firewall rule generation only: nothing here
+  # connects, and no firewall rule is applied.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - redhat/ubi9
+          - rockylinux:9
+          - almalinux:9
+          - fedora:latest
+          - debian:12
+          - ubuntu:22.04
+          - ubuntu:24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: tools
+        run: |
+          if command -v dnf >/dev/null; then
+            dnf install -y --setopt=install_weak_deps=False bash gawk sed grep coreutils util-linux tar gzip
+          else
+            apt-get update
+            apt-get install -y --no-install-recommends bash mawk sed grep coreutils util-linux tar gzip ca-certificates
+          fi
+      - uses: actions/checkout@v4
+      - name: versions
+        run: |
+          . /etc/os-release && echo "$PRETTY_NAME"
+          bash --version | head -1
+          awk -W version 2>/dev/null | head -1 || awk --version | head -1
+      - name: syntax
+        run: bash -n vyprvpn.sh
+      - name: unit tests
+        run: bash tests/test.sh
+      - name: help, version, usage
+        run: |
+          bash vyprvpn.sh help | grep -q 'vyprvpn.sh up'
+          bash vyprvpn.sh version
+          if bash vyprvpn.sh bogus 2>/dev/null; then echo "a wrong command must exit 1"; exit 1; fi

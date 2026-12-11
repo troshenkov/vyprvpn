@@ -72,11 +72,12 @@ Version 1.1.1. What has and hasn't been tested:
 | | |
 |---|---|
 | Real use | one machine, Rocky Linux 9: `up`, `down`, `check`, `status`, `list`, the IPv6 kill switch across a reboot, the DNS fix |
+| Kill switch test | `killtest` passed on that machine with 1.1.1 (2026-12-10): with the tunnel dropped, requests by address and by name were both blocked; `down` brought the normal connection back; `up` reconnected |
 | CI | shellcheck, and 31 unit checks of parsing and firewall rule generation on RHEL 9 (UBI), Rocky 9, Alma 9, Fedora, Debian 12, Ubuntu 22.04 and 24.04. CI applies no firewall rules and makes no connection |
-| **Not yet verified** | the IPv4 kill switch against a real tunnel drop, and the 1.1.x changes to the rule order, the DNS block and server switching. The first `killtest` run found a bug in 1.1.0 before it reached the drop (fixed in 1.1.1, see the [changelog](CHANGELOG.md)); the test has not passed yet |
+| **Not yet verified** | switching servers with `up <other>`; repairing a tunnel after a Wi-Fi reconnect; restoring the route to the server after a DNS change on a live tunnel |
 | Never run | on Debian or Ubuntu, or on arm64 |
 
-So: run `vyprvpn.sh killtest` on your machine before you trust the IPv4 kill switch, and please report the result.
+One machine is not proof for yours: run `vyprvpn.sh killtest` before you trust the IPv4 kill switch, and please report the result.
 
 Known limits, in short: the IPv4 kill switch is off for a few seconds while connecting; Docker containers aren't covered; the LAN stays reachable; no auto-reconnect. Full list: [docs/SCRIPT.md](docs/SCRIPT.md#limits).
 

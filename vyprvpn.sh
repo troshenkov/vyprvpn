@@ -160,7 +160,8 @@
 #     servers. Not covered: Docker containers (their traffic goes through
 #     FORWARD, not OUTPUT); a NIC that appears after "up" (USB tethering, a
 #     dock): "check" reports it, run "up" again.
-#     Not yet tested with a real tunnel drop: "killtest" does that test.
+#     "killtest" proves it by dropping the tunnel on purpose; run it once
+#     on each machine.
 #
 # ============================================================================
 

@@ -12,6 +12,10 @@
 - `check` fails, and `status` says so, when the route to the VPN server is gone. No sudo needed.
 - Three more unit checks (31).
 
+### Tested
+
+`killtest` passed with this version on Rocky Linux 9: the kill switch held with the tunnel dropped (blocked by address and by name), `down` restored the normal connection, `up` reconnected, and `check` with the firewall rules read passed. That run also exercised the new rule order, the DNS block and `ip route replace` from 1.1.0. Still not run: server switching, and the route repair after a DNS change or a Wi-Fi reconnect.
+
 ### Also in this release (no change to behaviour)
 
 - Licence (MIT), `SECURITY.md`, `CONTRIBUTING.md`.

@@ -4,7 +4,7 @@
 [![version](https://img.shields.io/badge/version-1.1.0-blue)](CHANGELOG.md)
 [![bash](https://img.shields.io/badge/bash-4.4%2B-4EAA25?logo=gnubash&logoColor=white)](vyprvpn.sh)
 [![RHEL family](https://img.shields.io/badge/RHEL%20%7C%20Rocky%20%7C%20Alma%209%20%7C%20Fedora-supported-2ea44f?logo=redhat&logoColor=white)](docs/INSTALL.md)
-[![Debian and Ubuntu](https://img.shields.io/badge/Debian%20%7C%20Ubuntu-with%20firewalld%2C%20untested-lightgrey?logo=ubuntu&logoColor=white)](docs/INSTALL.md)
+[![Debian and Ubuntu](https://img.shields.io/badge/Debian%20%7C%20Ubuntu-unit--tested%20in%20CI%2C%20needs%20firewalld-blue?logo=ubuntu&logoColor=white)](docs/INSTALL.md)
 [![client](https://img.shields.io/badge/vyprvpn--wireguard--go-0.2.2-informational)](docs/SERVICE.md)
 [![servers](https://img.shields.io/badge/servers-73%20zones-success)](docs/SERVERS.md)
 

@@ -1,5 +1,12 @@
 # vyprvpn.sh
 
+[![ci](https://github.com/troshenkov/vyprvpn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/troshenkov/vyprvpn/actions/workflows/ci.yml)
+[![version](https://img.shields.io/badge/version-1.1.0-blue)](CHANGELOG.md)
+[![bash](https://img.shields.io/badge/bash-4.4%2B-4EAA25?logo=gnubash&logoColor=white)](vyprvpn.sh)
+[![platform](https://img.shields.io/badge/platform-RHEL%20%7C%20Rocky%20%7C%20Alma%209%20%7C%20Fedora-EE0000?logo=redhat&logoColor=white)](docs/INSTALL.md)
+[![client](https://img.shields.io/badge/vyprvpn--wireguard--go-0.2.2-informational)](docs/SERVICE.md)
+[![servers](https://img.shields.io/badge/servers-73%20zones-success)](docs/SERVERS.md)
+
 A bash wrapper around VyprVPN's official Linux client (`vyprvpn-wireguard-go`) for RHEL, Rocky, Alma 9 and Fedora. The client connects; this script closes the leaks it leaves open:
 
 - **IPv6 kill switch.** The tunnel is IPv4-only, so without it IPv6 traffic goes around the VPN. Permanent, survives reboots.

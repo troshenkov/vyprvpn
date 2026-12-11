@@ -9,7 +9,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: shellcheck -x vyprvpn.sh tests/test.sh
 
@@ -39,7 +39,7 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends bash mawk sed grep coreutils util-linux tar gzip ca-certificates
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: versions
         run: |
           . /etc/os-release && echo "$PRETTY_NAME"
